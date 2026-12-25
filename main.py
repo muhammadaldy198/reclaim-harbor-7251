@@ -122,7 +122,7 @@ def desired_weights(state):
         if symbol in targets or symbol in held:
             continue
         wash = washout(symbol)
-        if wash is not None and wash >= WASH_MIN and last_return(symbol) > -0.03:
+        if wash is not None and wash >= WASH_MIN and last_return(symbol) > 0.0:
             candidates.append((wash, symbol))
     candidates.sort(reverse=True)
     for _wash, symbol in candidates:
