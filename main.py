@@ -15,7 +15,7 @@ import makefun_bars
 
 WASH_MIN = 0.09
 SLOT = 0.245
-MAX_SEATS = 3
+MAX_SEATS = 4
 BANK_GAIN = 0.04
 STOP_LOSS = -0.055
 TRAIL_ARM = 0.03
@@ -55,6 +55,18 @@ def washout(symbol):
     if high <= 0 or close <= 0:
         return None
     return 1.0 - close / high
+
+
+def vol_slot(symbol):
+    rows = history.get(symbol, [])[-12:]
+    if len(rows) < 4:
+        return SLOT
+    rets = [rows[k][1] / rows[k - 1][1] - 1.0 for k in range(1, len(rows)) if rows[k - 1][1] > 0]
+    if len(rets) < 3:
+        return SLOT
+    mean = sum(rets) / len(rets)
+    vol = (sum((r - mean) ** 2 for r in rets) / len(rets)) ** 0.5
+    return min(SLOT, max(0.10, SLOT * 0.02 / max(vol, 0.005)))
 
 
 def last_return(symbol):
@@ -116,10 +128,10 @@ def desired_weights(state):
     for _wash, symbol in candidates:
         if seats >= MAX_SEATS:
             break
-        targets[symbol] = SLOT
+        targets[symbol] = vol_slot(symbol)
         seats += 1
     if state.seq in PROBE_BARS and probe_symbol[0] is None:
-        for symbol in ("RAY", "WIF", "POPCAT"):
+        for symbol in sorted(state.symbols):
             if symbol in state.symbols and symbol not in targets and symbol not in held:
                 targets[symbol] = PROBE_WEIGHT
                 probe_symbol[0] = symbol
